@@ -1,0 +1,83 @@
+task:
+  scale_factor: 1
+
+data:
+  train:
+    lr_dir: data/train/lr
+    gt_dir: data/train/gt
+  val:
+    lr_dir: data/val/lr
+    gt_dir: data/val/gt
+  split_file: null
+  cache_mode: none
+  cache_dir: outputs/feature_cache
+  synthetic:
+    enabled: false
+    sigma_min: 0.4
+    sigma_max: 3.0
+    motion_prob: 0.35
+    motion_length_min: 1
+    motion_length_max: 5
+    gamma_min: 0.8
+    gamma_max: 1.4
+    gain_min: 0.85
+    gain_max: 1.15
+    bias_min: -0.05
+    bias_max: 0.05
+    noise_a_min: 0.0001
+    noise_a_max: 0.02
+    noise_b_min: 0.00001
+    noise_b_max: 0.005
+    quantize_prob: 0.35
+    jpeg_prob: 0.35
+    jpeg_quality_min: 70
+    jpeg_quality_max: 95
+
+features:
+  keep_rgb: false
+  use_dwt_lh: false
+  ablation: a4
+  normalize_target: true
+  guided_eps: 0.001
+  residual_clip: 3.0
+  dog_clip: 3.0
+  dwt_clip: 3.0
+
+model:
+  name: nafnet
+  width: 48
+  encoder_blocks: [2, 2, 4, 8]
+  decoder_blocks: [2, 2, 4, 8]
+  middle_blocks: 8
+  dropout_rate: 0.0
+  pad_multiple: 16
+
+loss:
+  l1_weight: 1.0
+  ssim_weight: 0.2
+  gradient_weight: 0.1
+  fft_weight: 0.1
+  gradient_mode: scharr
+
+train:
+  output_dir: outputs/nafnet_default
+  seed: 42
+  deterministic: true
+  epochs: 100
+  batch_size: 4
+  num_workers: 4
+  lr: 0.0002
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  amp: true
+  ema: true
+  ema_decay: 0.999
+  data_parallel: false
+  scheduler:
+    name: cosine
+    min_lr: 0.000001
+
+val:
+  batch_size: 2
+  num_workers: 2
+  use_ema: true

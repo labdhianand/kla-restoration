@@ -1,0 +1,54 @@
+experiment_name: dual_expert_sr_vst_pg
+seed: 42
+output_dir: outputs/checkpoints/dual_expert_sr_vst_pg
+
+data:
+  gt_dir: data/raw/train/train/GT
+  lr_dir: data/raw/train/train/NoisyLR
+  split_file: data/splits/fold0.json
+  val_fraction: 0.1
+  scale: 2
+  patch_size_hr: 384
+  patch_sizes_hr: [320, 384, 448]
+  batch_size: 8
+  val_batch_size: 8
+  num_workers: 8
+  synthetic_prob: 0.50
+  lr_aug_prob: 0.60
+  hard_patch_mining: true
+  hard_patch_candidates: 10
+  hard_patch_score_power: 1.75
+
+model:
+  name: dual_expert_sr
+  use_degradation_map: true
+  append_noise_map: true
+  append_gat_input: true
+  kwargs:
+    in_channels: null
+    base_channels: 48
+    num_blocks: 6
+    scale: 2
+    use_degradation_map: true
+    use_noise_map_input: true
+    use_gat_input: true
+    use_vst_stem: true
+    vst_bins: 16
+
+loss:
+  charbonnier: 1.0
+  l1: 0.20
+  gradient: 0.10
+  laplacian: 0.05
+  frequency: 0.10
+  ms_ssim: 0.05
+  edge_aux: 0.10
+
+training:
+  epochs: 12
+  lr: 0.00025
+  min_lr: 0.000001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  amp: true
+  data_parallel: true

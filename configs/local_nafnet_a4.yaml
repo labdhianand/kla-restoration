@@ -1,0 +1,64 @@
+task:
+  scale_factor: 2
+
+data:
+  train:
+    lr_dir: data/raw/train/train/NoisyLR
+    gt_dir: data/raw/train/train/GT
+  val:
+    lr_dir: data/raw/train/train/NoisyLR
+    gt_dir: data/raw/train/train/GT
+  split_file: data/splits/fold0.json
+  cache_mode: none
+  cache_dir: outputs/feature_cache_local
+  synthetic:
+    enabled: false
+
+features:
+  keep_rgb: false
+  use_dwt_lh: false
+  ablation: a4
+  normalize_target: true
+  guided_eps: 0.001
+  residual_clip: 3.0
+  dog_clip: 3.0
+  dwt_clip: 3.0
+
+model:
+  name: nafnet
+  width: 48
+  encoder_blocks: [2, 2, 4, 8]
+  decoder_blocks: [2, 2, 4, 8]
+  middle_blocks: 8
+  dropout_rate: 0.0
+  pad_multiple: 16
+
+loss:
+  l1_weight: 1.0
+  ssim_weight: 0.2
+  gradient_weight: 0.1
+  fft_weight: 0.1
+  gradient_mode: scharr
+
+train:
+  output_dir: outputs/nafnet_local_a4
+  seed: 42
+  deterministic: true
+  epochs: 20
+  batch_size: 2
+  num_workers: 4
+  lr: 0.0002
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  amp: true
+  ema: true
+  ema_decay: 0.999
+  data_parallel: false
+  scheduler:
+    name: cosine
+    min_lr: 0.000001
+
+val:
+  batch_size: 2
+  num_workers: 2
+  use_ema: true

@@ -1,0 +1,37 @@
+experiment_name: unet_sr_main
+seed: 42
+output_dir: outputs/checkpoints/unet_sr_main
+
+data:
+  gt_dir: data/raw/train/train/GT
+  lr_dir: data/raw/train/train/NoisyLR
+  split_file: data/splits/fold0.json
+  val_fraction: 0.1
+  scale: 2
+  patch_size_hr: 256
+  batch_size: 16
+  val_batch_size: 16
+  num_workers: 8
+  synthetic_prob: 0.50
+  lr_aug_prob: 0.60
+
+model:
+  name: unet_sr
+  kwargs:
+    in_channels: 1
+    base_channels: 32
+    scale: 2
+
+loss:
+  charbonnier: 1.0
+  ssim: 0.25
+  gradient: 0.05
+
+training:
+  epochs: 50
+  lr: 0.00025
+  min_lr: 0.000001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  amp: true
+  data_parallel: true

@@ -1,0 +1,38 @@
+experiment_name: residual_sr_baseline
+seed: 42
+output_dir: outputs/checkpoints/residual_sr_baseline
+
+data:
+  gt_dir: data/raw/train/train/GT
+  lr_dir: data/raw/train/train/NoisyLR
+  split_file: data/splits/fold0.json
+  val_fraction: 0.1
+  scale: 2
+  patch_size_hr: 256
+  batch_size: 32
+  val_batch_size: 32
+  num_workers: 8
+  synthetic_prob: 0.35
+  lr_aug_prob: 0.50
+
+model:
+  name: residual_sr
+  kwargs:
+    in_channels: 1
+    features: 64
+    num_blocks: 12
+    scale: 2
+
+loss:
+  charbonnier: 1.0
+  ssim: 0.2
+  gradient: 0.05
+
+training:
+  epochs: 40
+  lr: 0.0003
+  min_lr: 0.000001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  amp: true
+  data_parallel: true

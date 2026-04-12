@@ -1,0 +1,45 @@
+name: kla_nafnet_x1_bicubic_fold0_test500
+model_type: ImageRestorationModel
+scale: 1
+num_gpu: 1
+manual_seed: 10
+
+datasets:
+  test_1:
+    name: kla_val_fold0
+    type: PairedImageDataset
+    dataroot_gt: /scratch/arsh/kla/data/upstream/fold0/val/GT
+    dataroot_lq: /scratch/arsh/kla/data/upstream/fold0/val/NoisyLR
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+    num_worker_per_gpu: 2
+    batch_size_per_gpu: 1
+    match_gt_size: true
+    match_gt_interpolation: bicubic
+
+network_g:
+  type: NAFNet
+  img_channel: 1
+  width: 32
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+
+path:
+  pretrain_network_g: /scratch/arsh/kla/third_party/NAFNet/experiments/kla_nafnet_x1_bicubic_fold0_fast/models/net_g_500.pth
+  strict_load_g: true
+
+val:
+  save_img: false
+  rgb2bgr: false
+  use_image: false
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+    ssim:
+      type: calculate_ssim
+      crop_border: 0
+      test_y_channel: false
