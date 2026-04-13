@@ -15,6 +15,7 @@ third_party/
 tmp_smoke_input/
 tmp_smoke_output/
 .firecrawl/
+.codex
 
 *.pt
 *.pth

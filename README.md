@@ -60,6 +60,12 @@ Current local x2 restoration dataset in this repo:
 python train.py --config configs/local_nafnet_a4.yaml
 ```
 
+Best trusted single-model path:
+
+```bash
+python scripts/train_best_model.py
+```
+
 Resume:
 
 ```bash
@@ -70,6 +76,12 @@ python train.py --config configs/local_nafnet_a4.yaml --resume outputs/nafnet_lo
 
 ```bash
 python validate.py --config configs/local_nafnet_a4.yaml --checkpoint outputs/nafnet_local_a4/best_psnr.pth
+```
+
+Best trusted single-model evaluation:
+
+```bash
+python scripts/run_best_model.py --tta
 ```
 
 ## Inference
@@ -90,6 +102,16 @@ Folder with x8 self-ensemble and saved feature maps:
 
 ```bash
 python infer.py --config configs/local_nafnet_a4.yaml --checkpoint outputs/nafnet_local_a4/best_psnr.pth --input data/raw/Test_NoisyLR/NoisyLR --output-dir outputs/infer_test_x8 --x8 --save-features
+```
+
+Tracked experiment summaries currently favor upstream `NAFSSR-T x2` as the strongest single model in this repo's fold-0 evaluation (`28.1406` PSNR / `0.7524` SSIM in `outputs/reports/model_best_worst_manifest.json`). The wrapper below runs that path with the stored upstream checkpoint by default:
+
+```bash
+python scripts/run_best_model.py \
+  --input-dir data/raw/Test_NoisyLR/NoisyLR \
+  --gt-dir '' \
+  --output-dir outputs/submissions/upstream_nafssr_t_test \
+  --write-submission-csv
 ```
 
 ## Offline Feature Cache
