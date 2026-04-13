@@ -26,3 +26,12 @@ tmp_smoke_output/
 *.pdf
 
 events.out.tfevents*
+outputs/
+kaggle/
+*.zip
+*.pdf
+__pycache__/
+venv/
+*.pth
+*.ckpt
+*.safetensors
