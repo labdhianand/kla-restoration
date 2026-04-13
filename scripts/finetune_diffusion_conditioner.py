@@ -248,6 +248,10 @@ def _collate(batch: list[Sample]) -> dict[str, torch.Tensor]:
     return result
 
 
+def _warmup_collate(batch: list[Sample]) -> list[str]:
+    return [item.sample_id for item in batch]
+
+
 def _prediction_target(noise_scheduler: DDPMScheduler, latents: torch.Tensor, noise: torch.Tensor, timesteps: torch.Tensor) -> torch.Tensor:
     prediction_type = getattr(noise_scheduler.config, "prediction_type", "epsilon")
     if prediction_type == "epsilon":
@@ -604,13 +608,46 @@ def _write_history(history_path: Path, rows: list[dict[str, float]]) -> None:
             writer.writerow(row)
 
 
-def _precompute_condition_cache(dataset: PairedDiffusionDataset, desc: str) -> None:
+def _precompute_condition_cache(dataset: PairedDiffusionDataset, desc: str, num_workers: int) -> None:
     if dataset.condition_cache_dir is None:
         return
-    for sample_id in tqdm(dataset.sample_ids, desc=desc):
-        lr = _clip01(np.load(dataset.lr_dir / f"{sample_id}.npy").astype(np.float32))
-        lr_up = _upsample(lr, scale=dataset.scale)
-        dataset._load_or_create_condition(sample_id, lr_up)
+    pending_ids = [sample_id for sample_id in dataset.sample_ids if not dataset._condition_cache_path(sample_id).exists()]
+    if not pending_ids:
+        return
+
+    if num_workers <= 0:
+        for sample_id in tqdm(pending_ids, desc=desc):
+            lr = _clip01(np.load(dataset.lr_dir / f"{sample_id}.npy").astype(np.float32))
+            lr_up = _upsample(lr, scale=dataset.scale)
+            dataset._load_or_create_condition(sample_id, lr_up)
+        return
+
+    warmup_dataset = PairedDiffusionDataset(
+        sample_ids=pending_ids,
+        lr_dir=dataset.lr_dir,
+        gt_dir=dataset.gt_dir,
+        backend=dataset.backend,
+        scale=dataset.scale,
+        median_size=dataset.median_size,
+        canny_low=dataset.canny_low,
+        canny_high=dataset.canny_high,
+        conditioning_mode=dataset.conditioning_mode,
+        vst_checkpoint=dataset.vst_checkpoint,
+        condition_stack=dataset.condition_stack,
+        condition_cache_dir=dataset.condition_cache_dir,
+        latent_cache_dir=None,
+    )
+    warmup_loader = DataLoader(
+        warmup_dataset,
+        batch_size=1,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=False,
+        persistent_workers=False,
+        collate_fn=_warmup_collate,
+    )
+    for _ in tqdm(warmup_loader, total=len(warmup_dataset), desc=desc):
+        pass
 
 
 def _precompute_latent_cache(
@@ -694,6 +731,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--lr-dir", default="data/raw/train/train/NoisyLR")
     parser.add_argument("--gt-dir", default="data/raw/train/train/GT")
+    parser.add_argument("--val-lr-dir", default="", help="Optional validation LR dir. Defaults to --lr-dir.")
+    parser.add_argument("--val-gt-dir", default="", help="Optional validation GT dir. Defaults to --gt-dir.")
     parser.add_argument("--train-split-file", default="data/splits/fold0.json")
     parser.add_argument("--train-split-section", default="train_ids")
     parser.add_argument("--val-split-file", default="data/splits/fold0.json")
@@ -781,6 +820,8 @@ def main() -> int:
     val_ids = _resolve_sample_ids(Path(args.val_split_file), args.val_split_section, args.max_val_samples)
     condition_cache_dir = Path(args.condition_cache_dir) if args.cache_conditions else None
     latent_cache_dir = Path(args.latent_cache_dir) if args.cache_latents else None
+    val_lr_dir = Path(args.val_lr_dir) if args.val_lr_dir else Path(args.lr_dir)
+    val_gt_dir = Path(args.val_gt_dir) if args.val_gt_dir else Path(args.gt_dir)
 
     train_dataset = PairedDiffusionDataset(
         sample_ids=train_ids,
@@ -799,8 +840,8 @@ def main() -> int:
     )
     val_dataset = PairedDiffusionDataset(
         sample_ids=val_ids,
-        lr_dir=Path(args.lr_dir),
-        gt_dir=Path(args.gt_dir),
+        lr_dir=val_lr_dir,
+        gt_dir=val_gt_dir,
         backend=args.backend,
         scale=args.scale,
         median_size=args.median_size,
@@ -854,8 +895,8 @@ def main() -> int:
     optimizer = torch.optim.AdamW(param_groups, betas=(0.9, 0.999), eps=1e-8)
 
     if accelerator.is_main_process and args.cache_conditions:
-        _precompute_condition_cache(train_dataset, "cache train conditions")
-        _precompute_condition_cache(val_dataset, "cache val conditions")
+        _precompute_condition_cache(train_dataset, "cache train conditions", args.num_workers)
+        _precompute_condition_cache(val_dataset, "cache val conditions", max(1, args.num_workers // 2))
     accelerator.wait_for_everyone()
 
     if accelerator.mixed_precision == "fp16":

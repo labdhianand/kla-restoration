@@ -1,0 +1,19 @@
+{
+  "id": "arorajiwtf/kla-ai-hack-hybrid-sd15-submit",
+  "title": "KLA AI Hack Hybrid SD15 Submit",
+  "code_file": "submit.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": [
+    "arorajiwtf/kla-precomputed-hybrid-sd15-public"
+  ],
+  "competition_sources": [
+    "kla-ai-hack-x-iit-h-2026"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}
